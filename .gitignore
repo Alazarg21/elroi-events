@@ -1,0 +1,50 @@
+﻿
+# Dependencies
+**/node_modules/
+
+# Build outputs
+**/dist/
+**/build/
+**/coverage/
+
+# Environment variables and secrets
+**/.env
+**/.env.*
+!**/.env.example
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Local development logs and backups
+*.backup
+*.bak
+*.old
+*.audit-backup
+*.before-*
+*.branding-backup
+*.team-backup
+*.backup-*
+
+# Local AI/editor instructions
+**/.agents/
+**/.claude/
+AGENTS.md
+CLAUDE.md
+
+# Local development scripts and diagnostics
+apps/api/scripts/
+apps/api/find-submitted-payments.mjs
+
+# Local TypeScript build metadata
+*.tsbuildinfo
+
+# Generated Prisma Client
+apps/api/src/generated/prisma/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini

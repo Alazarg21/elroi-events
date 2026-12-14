@@ -1,0 +1,515 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Language {
+  EN
+  AM
+  TI
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum PlatformRole {
+  SUPER_ADMIN
+  ADMIN
+  EVENT_MODERATOR
+  PAYMENT_VERIFIER
+  CUSTOMER
+}
+
+enum OrganizerStatus {
+  PENDING
+  UNDER_REVIEW
+  VERIFIED
+  REJECTED
+  SUSPENDED
+}
+
+enum OrganizerMemberRole {
+  OWNER
+  MANAGER
+  PAYMENT_VERIFIER
+}
+
+enum MembershipStatus {
+  ACTIVE
+  INVITED
+  SUSPENDED
+}
+
+enum EventStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  PUBLISHED
+  CANCELLED
+  COMPLETED
+}
+
+enum EventStaffRole {
+  EVENT_MANAGER
+  CHECK_IN_STAFF
+}
+
+enum TicketTypeStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAYMENT_SUBMITTED
+  PAID
+  EXPIRED
+  CANCELLED
+  PAYMENT_REJECTED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUBMITTED
+  APPROVED
+  REJECTED
+  EXPIRED
+}
+
+enum VerificationOwnerType {
+  ORGANIZER
+  PLATFORM
+}
+
+enum ReceivingAccountOwnerType {
+  ORGANIZER
+  PLATFORM
+}
+
+enum TicketStatus {
+  ACTIVE
+  USED
+  CANCELLED
+  REFUNDED
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String?    @unique
+  phone        String?    @unique
+  passwordHash String?
+  firstName    String
+  lastName     String?
+  language     Language   @default(EN)
+  status       UserStatus @default(ACTIVE)
+
+  roles                RoleAssignment[]
+  organizerMemberships OrganizerMember[]
+  reviewedOrganizers   Organizer[]       @relation("OrganizerReviewer")
+  createdEvents        Event[]           @relation("EventCreator")
+  reviewedEvents       Event[]           @relation("EventReviewer")
+  sessions             Session[]
+  passwordResetTokens  PasswordResetToken[]
+  eventStaff           EventStaff[]
+
+  orders           Order[]
+  reviewedPayments Payment[] @relation("PaymentReviewer")
+  checkIns         CheckIn[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+}
+
+model RoleAssignment {
+  id     String       @id @default(cuid())
+  userId String
+  role   PlatformRole
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, role])
+  @@index([role])
+}
+
+model Organizer {
+  id          String          @id @default(cuid())
+  name        String
+  slug        String          @unique
+  description String?
+  email       String?
+  phone       String?
+  status      OrganizerStatus @default(PENDING)
+
+  reviewedById    String?
+  reviewedAt      DateTime?
+  rejectionReason String?
+
+  reviewedBy User? @relation("OrganizerReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  members           OrganizerMember[]
+  events            Event[]
+  venues            Venue[]
+  receivingAccounts ReceivingAccount[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([reviewedById])
+}
+
+model OrganizerMember {
+  id          String              @id @default(cuid())
+  organizerId String
+  userId      String
+  role        OrganizerMemberRole
+  status      MembershipStatus    @default(ACTIVE)
+
+  organizer Organizer @relation(fields: [organizerId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([organizerId, userId])
+  @@index([userId])
+}
+
+model Category {
+  id          String  @id @default(cuid())
+  name        String  @unique
+  slug        String  @unique
+  description String?
+
+  events Event[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Venue {
+  id          String   @id @default(cuid())
+  organizerId String?
+  name        String
+  address     String
+  city        String
+  region      String?
+  country     String   @default("Ethiopia")
+  latitude    Decimal? @db.Decimal(10, 7)
+  longitude   Decimal? @db.Decimal(10, 7)
+  description String?
+
+  organizer Organizer? @relation(fields: [organizerId], references: [id], onDelete: SetNull)
+  events    Event[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([organizerId])
+  @@index([city])
+  @@index([country, city])
+}
+
+model Event {
+  id          String      @id @default(cuid())
+  title       String
+  slug        String      @unique
+  description String?
+  status      EventStatus @default(DRAFT)
+
+  organizerId     String?
+  categoryId      String
+  venueId         String?
+  createdById     String
+  reviewedById    String?
+  reviewedAt      DateTime?
+  rejectionReason String?
+
+  startsAt     DateTime
+  endsAt       DateTime
+  salesStartAt DateTime?
+  salesEndAt   DateTime?
+  timezone     String    @default("Africa/Addis_Ababa")
+
+  organizer Organizer? @relation(fields: [organizerId], references: [id], onDelete: SetNull)
+  category  Category   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  venue     Venue?     @relation(fields: [venueId], references: [id], onDelete: SetNull)
+  creator   User       @relation("EventCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  reviewer  User?      @relation("EventReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  staff       EventStaff[]
+  ticketTypes TicketType[]
+  orders      Order[]
+  tickets     Ticket[]
+  checkIns    CheckIn[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, startsAt])
+  @@index([organizerId])
+  @@index([categoryId])
+  @@index([venueId])
+  @@index([createdById])
+}
+
+model EventStaff {
+  id      String         @id @default(cuid())
+  eventId String
+  userId  String
+  role    EventStaffRole
+  active  Boolean        @default(true)
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([eventId, userId])
+  @@index([userId, active])
+}
+
+model TicketType {
+  id               String           @id @default(cuid())
+  eventId          String
+  name             String
+  description      String?
+  price            Decimal          @db.Decimal(12, 2)
+  quantity         Int
+  reservedQuantity Int              @default(0)
+  soldQuantity     Int              @default(0)
+  minPerOrder      Int              @default(1)
+  maxPerOrder      Int              @default(10)
+  salesStartAt     DateTime?
+  salesEndAt       DateTime?
+  status           TicketTypeStatus @default(ACTIVE)
+
+  event      Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  orderItems OrderItem[]
+  tickets    Ticket[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([eventId, name])
+  @@index([eventId, status])
+}
+
+model Order {
+  id          String      @id @default(cuid())
+  orderNumber String      @unique
+  customerId  String
+  eventId     String
+  status      OrderStatus @default(PENDING_PAYMENT)
+
+  currency    String  @default("ETB")
+  subtotal    Decimal @db.Decimal(12, 2)
+  totalAmount Decimal @db.Decimal(12, 2)
+
+  initialHoldExpiresAt DateTime
+  reservationExpiresAt DateTime
+  paymentSubmittedAt   DateTime?
+
+  customer User  @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  event    Event @relation(fields: [eventId], references: [id], onDelete: Restrict)
+
+  items   OrderItem[]
+  payment Payment?
+  tickets Ticket[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([customerId, createdAt])
+  @@index([eventId, status])
+  @@index([status, reservationExpiresAt])
+}
+
+model OrderItem {
+  id           String  @id @default(cuid())
+  orderId      String
+  ticketTypeId String
+  ticketName   String
+  quantity     Int
+  unitPrice    Decimal @db.Decimal(12, 2)
+  lineTotal    Decimal @db.Decimal(12, 2)
+
+  order      Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  ticketType TicketType @relation(fields: [ticketTypeId], references: [id], onDelete: Restrict)
+  tickets    Ticket[]
+
+  createdAt DateTime @default(now())
+
+  @@index([orderId])
+  @@index([ticketTypeId])
+}
+
+model ReceivingAccount {
+  id String @id @default(cuid())
+
+  ownerType   ReceivingAccountOwnerType
+  organizerId String?
+
+  provider          String
+  accountHolderName String
+  accountNumber     String
+  instructions      String?
+
+  isActive Boolean @default(true)
+
+  organizer Organizer? @relation(fields: [organizerId], references: [id], onDelete: Restrict)
+
+  payments Payment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([ownerType, organizerId, isActive])
+}
+
+model Payment {
+  id                 String        @id @default(cuid())
+  orderId            String        @unique
+  receivingAccountId String?
+  status             PaymentStatus @default(PENDING)
+
+  amount               Decimal @db.Decimal(12, 2)
+  currency             String  @default("ETB")
+  provider             String?
+  transactionReference String?
+  referenceScope       String?
+
+  proofStorageKey String?
+  submittedAt     DateTime?
+  reviewDeadline  DateTime?
+
+  verificationOwnerType VerificationOwnerType
+  verificationOwnerId   String?
+
+  reviewedById    String?
+  reviewedAt      DateTime?
+  rejectionReason String?
+
+  order            Order             @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  receivingAccount ReceivingAccount? @relation(fields: [receivingAccountId], references: [id], onDelete: Restrict)
+  reviewedBy       User?             @relation("PaymentReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([referenceScope, transactionReference])
+  @@index([receivingAccountId])
+  @@index([status, reviewDeadline])
+  @@index([verificationOwnerType, verificationOwnerId, status])
+}
+
+model Ticket {
+  id           String @id @default(cuid())
+  orderId      String
+  orderItemId  String
+  ticketTypeId String
+  eventId      String
+
+  ticketCode  String       @unique
+  qrTokenHash String       @unique
+  status      TicketStatus @default(ACTIVE)
+
+  order      Order      @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  orderItem  OrderItem  @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+  ticketType TicketType @relation(fields: [ticketTypeId], references: [id], onDelete: Restrict)
+  event      Event      @relation(fields: [eventId], references: [id], onDelete: Restrict)
+
+  checkIn CheckIn?
+
+  issuedAt DateTime  @default(now())
+  usedAt   DateTime?
+
+  @@index([eventId, status])
+  @@index([orderId])
+}
+
+model CheckIn {
+  id          String   @id @default(cuid())
+  ticketId    String   @unique
+  eventId     String
+  checkedById String
+  checkedAt   DateTime @default(now())
+
+  ticket    Ticket @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+  event     Event  @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  checkedBy User   @relation(fields: [checkedById], references: [id], onDelete: Restrict)
+
+  @@index([eventId, checkedAt])
+}
+
+model Session {
+  id               String    @id @default(cuid())
+  userId           String
+  refreshTokenHash String
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  userAgent        String?
+  ipAddress        String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+enum AuditAction {
+  STAFF_ASSIGNED
+  STAFF_ROLE_UPDATED
+  STAFF_ACTIVATED
+  STAFF_DEACTIVATED
+  STAFF_REMOVED
+}
+
+model AuditLog {
+  id           String      @id @default(cuid())
+  action       AuditAction
+  actorId      String
+  eventId      String?
+  targetUserId String?
+  metadata     Json?
+
+  createdAt DateTime @default(now())
+
+  @@index([eventId, createdAt])
+  @@index([actorId, createdAt])
+  @@index([targetUserId, createdAt])
+  @@index([action, createdAt])
+}
+
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
