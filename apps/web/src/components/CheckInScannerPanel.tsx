@@ -226,6 +226,20 @@ export default function CheckInScannerPanel({ accessToken }: Props) {
         },
       )
 
+      const video = videoRef.current
+
+      if (video) {
+        video.muted = true
+        video.autoplay = true
+        video.playsInline = true
+
+        try {
+          await video.play()
+        } catch (playError) {
+          console.error('Camera video playback failed:', playError)
+        }
+      }
+
       if (readerRef.current === reader) {
         controlsRef.current = controls
         setActiveCameraId(deviceId || '')
@@ -332,8 +346,10 @@ export default function CheckInScannerPanel({ accessToken }: Props) {
               <video
                 ref={videoRef}
                 className="scanner-video"
+                autoPlay
                 muted
                 playsInline
+                controls={false}
               />
 
               {!cameraActive && (
