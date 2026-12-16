@@ -1,17 +1,24 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import axios from 'axios'
 import {
   ArrowRight,
   CalendarDays,
-  CheckCircle2,
+  Church,
   Clock3,
+  GraduationCap,
+  LayoutGrid,
   MapPin,
   Menu,
+  Music2,
+  PartyPopper,
+  Phone,
+  Presentation,
   Search,
   ShieldCheck,
   Sparkles,
   Ticket,
+  Trophy,
   X,
 } from 'lucide-react'
 import './App.css'
@@ -115,23 +122,24 @@ const getCategoryClass = (category?: string) => {
   return 'private'
 }
 
-const getCategoryEmoji = (name?: string, slug?: string) => {
+const getCategoryIcon = (name?: string, slug?: string) => {
   const value = `${slug ?? ''} ${name ?? ''}`.toLowerCase()
 
-  if (value.includes('all')) return 'âœ¨'
-  if (value.includes('concert') || value.includes('music')) return 'ðŸŽ¶'
-  if (value.includes('conference')) return 'ðŸŽ™ï¸'
-  if (value.includes('seminar') || value.includes('workshop')) return 'ðŸŽ“'
-  if (value.includes('religious') || value.includes('faith')) return 'ðŸ•Šï¸'
-  if (value.includes('sport')) return 'ðŸ†'
-  if (value.includes('private') || value.includes('party')) return 'ðŸ¥‚'
-  if (value.includes('festival')) return 'ðŸŽª'
-  if (value.includes('art') || value.includes('culture')) return 'ðŸŽ¨'
-  if (value.includes('comedy') || value.includes('theater')) return 'ðŸŽ­'
-  if (value.includes('food') || value.includes('dining')) return 'ðŸ½ï¸'
-  if (value.includes('tech')) return 'ðŸ’»'
+  if (value.includes('all')) return <LayoutGrid size={19} />
+  if (value.includes('concert') || value.includes('music'))
+    return <Music2 size={19} />
+  if (value.includes('conference'))
+    return <Presentation size={19} />
+  if (value.includes('seminar') || value.includes('workshop'))
+    return <GraduationCap size={19} />
+  if (value.includes('religious') || value.includes('faith'))
+    return <Church size={19} />
+  if (value.includes('sport'))
+    return <Trophy size={19} />
+  if (value.includes('private') || value.includes('party'))
+    return <PartyPopper size={19} />
 
-  return 'ðŸŽŸï¸'
+  return <CalendarDays size={19} />
 }
 
 function App() {
@@ -612,6 +620,22 @@ function App() {
                 <option value="TI">ትግ</option>
               </select>
             </label>
+            <button
+              className="nav-link nav-button mobile-auth-button"
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false)
+
+                if (isAuthenticated) {
+                  void logout()
+                } else {
+                  setAuthMode('login')
+                  setAuthOpen(true)
+                }
+              }}
+            >
+              {isAuthenticated ? t('logout') : t('login')}
+            </button>
           </nav>
 
           <div className="header-actions">
@@ -733,7 +757,7 @@ function App() {
                 <Search size={20} />
                 <input
                   aria-label={t('searchEvents')}
-                  placeholder="{t('searchPlaceholder')}"
+                  placeholder={t('searchPlaceholder')}
                   value={searchInput}
                   onChange={(event) => setSearchInput(event.target.value)}
                 />
@@ -786,7 +810,7 @@ function App() {
               }}
             >
               <span className="category-icon" aria-hidden="true">
-                {getCategoryEmoji('all')}
+                {getCategoryIcon('all')}
               </span>
               {t('allEvents')}
             </button>
@@ -804,7 +828,7 @@ function App() {
                 }}
               >
                 <span className="category-icon" aria-hidden="true">
-                  {getCategoryEmoji(category.name, category.slug)}
+                  {getCategoryIcon(category.name, category.slug)}
                 </span>
                 {category.name}
               </button>
@@ -945,7 +969,7 @@ function App() {
                     <span className="art-topline">
                       <span className="art-brand">ELROI EVENTS</span>
                       <span className="art-symbol" aria-hidden="true">
-                        {getCategoryEmoji(
+                        {getCategoryIcon(
                           event.category?.name,
                           event.category?.slug,
                         )}
@@ -1037,29 +1061,70 @@ function App() {
           )}
         </section>
 
-        <section className="feature-band" id="about">
-          <div className="feature-band-icon">
-            <CheckCircle2 size={25} />
-          </div>
+        <section className="about-section" id="about">
+          <div className="about-intro">
+            <span className="about-eyebrow">
+              <Sparkles size={16} />
+              {t('elroiExperience')}
+            </span>
 
-          <div className="feature-band-copy">
-            <span className="eyebrow">{t('elroiExperience')}</span>
             <h2>{t('goodEvents')}</h2>
-            <p>
-              {t('discoverBookTickets')}
-            </p>
+
+            <p>{t('discoverBookTickets')}</p>
           </div>
 
-          <div className="feature-points">
-            <span>
-              <ShieldCheck size={17} /> {t('verifiedEvents')}
-            </span>
-            <span>
-              <Ticket size={17} /> {t('digitalTickets')}
-            </span>
-            <span>
-              <Sparkles size={17} /> {t('easyDiscovery')}
-            </span>
+          <div className="about-benefits">
+            <div className="about-benefit">
+              <ShieldCheck size={25} />
+              <span>{t('verifiedEvents')}</span>
+            </div>
+
+            <div className="about-benefit">
+              <Ticket size={25} />
+              <span>{t('digitalTickets')}</span>
+            </div>
+
+            <div className="about-benefit">
+              <Sparkles size={25} />
+              <span>{t('easyDiscovery')}</span>
+            </div>
+          </div>
+
+          <div className="about-contact">
+            <div className="about-contact-heading">
+              <span className="about-contact-icon">
+                <Phone size={22} />
+              </span>
+              <div>
+                <h3>{t('contactUs')}</h3>
+                <p>We are here to help you!</p>
+              </div>
+            </div>
+
+            <div className="about-phone-list">
+              <a href="tel:0908411380" className="about-phone main">
+                <Phone size={22} />
+                <span>
+                  <small>{t('mainPhone')}</small>
+                  <strong>0908411380</strong>
+                </span>
+              </a>
+
+              <a href="tel:0983180718" className="about-phone">
+                <Phone size={19} />
+                <strong>0983180718</strong>
+              </a>
+
+              <a href="tel:0940833776" className="about-phone">
+                <Phone size={19} />
+                <strong>0940833776</strong>
+              </a>
+
+              <a href="tel:0914009391" className="about-phone">
+                <Phone size={19} />
+                <strong>0914009391</strong>
+              </a>
+            </div>
           </div>
         </section>
           </>

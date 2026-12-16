@@ -48,6 +48,10 @@
   margin-left: auto;
 }
 
+.mobile-auth-button {
+  display: none;
+}
+
 .nav-link {
   position: relative;
   padding: 10px 0;
@@ -378,8 +382,7 @@
   gap: 25px;
 }
 
-.section-heading h2,
-.feature-band h2 {
+.section-heading h2 {
   margin: 10px 0 0;
   color: var(--espresso);
   font-family: 'Playfair Display', Georgia, serif;
@@ -805,70 +808,6 @@
   margin-top: 20px;
 }
 
-/* Feature band */
-
-.feature-band {
-  width: min(1180px, calc(100% - 64px));
-  min-height: 190px;
-  display: flex;
-  align-items: center;
-  gap: 25px;
-  margin: 0 auto 85px;
-  padding: 34px 40px;
-  border: 1px solid #e8dacc;
-  border-radius: 10px;
-  background:
-    radial-gradient(circle at 90% 20%, rgba(182, 143, 105, 0.12), transparent 30%),
-    #f4ece3;
-}
-
-.feature-band-icon {
-  width: 54px;
-  height: 54px;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  border-radius: 50%;
-  color: var(--cream);
-  background: var(--espresso);
-}
-
-.feature-band-copy {
-  flex: 1;
-}
-
-.feature-band h2 {
-  font-size: 27px;
-}
-
-.feature-band-copy p {
-  margin-top: 9px;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.7;
-}
-
-.feature-points {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding-left: 35px;
-  border-left: 1px solid #dfd0c1;
-}
-
-.feature-points span {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: #66554d;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.feature-points svg {
-  color: #9d795a;
-}
-
 /* Footer */
 
 .site-footer {
@@ -1092,8 +1031,7 @@
 
   .hero-content,
   .category-section,
-  .events-section,
-  .feature-band {
+  .events-section {
     width: calc(100% - 40px);
   }
 
@@ -1106,18 +1044,6 @@
     right: 3%;
   }
 
-  .feature-band {
-    flex-wrap: wrap;
-  }
-
-  .feature-points {
-    width: 100%;
-    flex-direction: row;
-    flex-wrap: wrap;
-    padding: 20px 0 0;
-    border-top: 1px solid #dfd0c1;
-    border-left: 0;
-  }
 }
 
 @media (max-width: 680px) {
@@ -1161,6 +1087,12 @@
   .nav-link {
     padding: 14px 5px;
     border-bottom: 1px solid #eee7e0;
+  }
+
+  .mobile-auth-button {
+    display: block;
+    width: 100%;
+    text-align: left;
   }
 
   .nav-link.active::after {
@@ -1270,35 +1202,6 @@
 
   .event-art {
     min-height: 215px;
-  }
-
-  .feature-band {
-    width: calc(100% - 40px);
-    align-items: flex-start;
-    gap: 16px;
-    margin-bottom: 55px;
-    padding: 25px 20px;
-  }
-
-  .feature-band-icon {
-    width: 43px;
-    height: 43px;
-  }
-
-  .feature-band-copy {
-    min-width: 0;
-  }
-
-  .feature-band h2 {
-    font-size: 23px;
-  }
-
-  .feature-points {
-    gap: 13px;
-  }
-
-  .feature-points span {
-    font-size: 10px;
   }
 
   .site-footer {
@@ -5845,4 +5748,224 @@
   background: var(--off-white, #faf8f5);
   font: inherit;
   cursor: pointer;
+}
+
+.about-section {
+  width: 100%;
+  margin: 35px 0;
+  padding: 32px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: stretch;
+  background: #faf8f5;
+  border: 1px solid #eadfd3;
+  border-radius: 24px;
+  box-shadow: 0 12px 30px rgba(58, 31, 38, 0.07);
+}
+
+.about-intro {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 10px;
+}
+
+.about-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #b68f69;
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.about-intro h2 {
+  margin: 15px 0;
+  color: #3a1f26;
+  font-size: clamp(1.8rem, 3vw, 2.5rem);
+  line-height: 1.2;
+}
+
+.about-intro p {
+  max-width: 520px;
+  color: #76666a;
+  font-size: 1rem;
+  line-height: 1.8;
+}
+
+.about-benefits {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  align-content: center;
+}
+
+.about-benefit {
+  min-height: 125px;
+  padding: 18px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  color: #3a1f26;
+  background: #f3e9df;
+  border: 1px solid #ead8c6;
+  border-radius: 16px;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.about-benefit svg {
+  color: #b68f69;
+}
+
+.about-contact {
+  grid-column: 1 / -1;
+  padding: 25px;
+  color: #faf8f5;
+  background: linear-gradient(135deg, #3a1f26, #59343b);
+  border: 1px solid rgba(182, 143, 105, 0.4);
+  border-radius: 20px;
+}
+
+.about-contact-heading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 22px;
+}
+
+.about-contact-icon {
+  width: 46px;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #3a1f26;
+  background: #b68f69;
+  border-radius: 14px;
+}
+
+.about-contact-heading h3 {
+  margin: 0 0 5px;
+  color: #faf8f5;
+  font-size: 1.2rem;
+}
+
+.about-contact-heading p {
+  margin: 0;
+  color: #e5d5c8;
+  font-size: 0.88rem;
+}
+
+.about-phone-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.about-phone {
+  min-height: 76px;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #faf8f5;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(246, 220, 182, 0.25);
+  border-radius: 14px;
+  text-decoration: none;
+  transition: 0.2s ease;
+}
+
+.about-phone:hover {
+  background: rgba(182, 143, 105, 0.25);
+  border-color: #b68f69;
+  transform: translateY(-3px);
+}
+
+.about-phone svg {
+  flex-shrink: 0;
+  color: #d8b58e;
+}
+
+.about-phone strong {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+}
+
+.about-phone.main {
+  color: #3a1f26;
+  background: #faf8f5;
+  border-color: #b68f69;
+}
+
+.about-phone.main svg {
+  color: #b68f69;
+}
+
+.about-phone.main span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.about-phone.main small {
+  color: #806b60;
+  font-size: 0.72rem;
+}
+
+.about-phone.main strong {
+  color: #3a1f26;
+  font-size: 1.05rem;
+}
+
+@media (max-width: 900px) {
+  .about-section {
+    grid-template-columns: 1fr;
+  }
+
+  .about-benefits {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .about-phone-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 550px) {
+  .about-section {
+    padding: 18px;
+    gap: 18px;
+  }
+
+  .about-benefits {
+    grid-template-columns: 1fr;
+  }
+
+  .about-benefit {
+    min-height: 75px;
+    flex-direction: row;
+  }
+
+  .about-contact {
+    padding: 17px;
+  }
+
+  .about-phone-list {
+    grid-template-columns: 1fr;
+  }
+
+  .about-phone {
+    min-height: 68px;
+  }
 }
