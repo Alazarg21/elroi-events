@@ -1,8 +1,17 @@
-﻿import { useCallback, useEffect, useRef, useState } from 'react'
+﻿
+import { useCallback, useEffect, useRef, useState } from 'react'
 import axios from 'axios'
 import { BrowserMultiFormatReader } from '@zxing/browser'
 import type { IScannerControls } from '@zxing/browser'
-import { Camera, CameraOff, CheckCircle2, RefreshCw, ScanLine, XCircle } from 'lucide-react'
+import {
+  Camera,
+  CameraOff,
+  CheckCircle2,
+  RefreshCw,
+  ScanLine,
+  SwitchCamera,
+  XCircle,
+} from 'lucide-react'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
 
@@ -50,6 +59,9 @@ export default function CheckInScannerPanel({ accessToken }: Props) {
   const [notice, setNotice] = useState('')
   const [result, setResult] = useState<ScanResult | null>(null)
 
+  const [cameraDevices, setCameraDevices] = useState<MediaDeviceInfo[]>([])
+  const [activeCameraId, setActiveCameraId] = useState('')
+
   const videoRef = useRef<HTMLVideoElement>(null)
   const controlsRef = useRef<IScannerControls | null>(null)
   const readerRef = useRef<BrowserMultiFormatReader | null>(null)
@@ -59,7 +71,14 @@ export default function CheckInScannerPanel({ accessToken }: Props) {
     controlsRef.current?.stop()
     controlsRef.current = null
     readerRef.current = null
+
+    if (videoRef.current) {
+      videoRef.current.pause()
+      videoRef.current.srcObject = null
+    }
+
     setCameraActive(false)
+    setActiveCameraId('')
   }, [])
 
   const loadEvents = useCallback(async () => {
@@ -154,19 +173,51 @@ export default function CheckInScannerPanel({ accessToken }: Props) {
     }
   }, [accessToken, selectedEventId, stopCamera])
 
-  const startCamera = async () => {
-    if (!videoRef.current || !selectedEventId || cameraActive || processing) return
+  const startCamera = async (
+    requestedDeviceId?: string,
+    restarting = false,
+  ) => {
+    if (
+      !videoRef.current ||
+      !selectedEventId ||
+      (cameraActive && !restarting) ||
+      processing
+    ) return
 
     setError('')
     setNotice('')
     setResult(null)
 
     try {
+      let devices = cameraDevices
+      let deviceId = requestedDeviceId
+
+      // Ask for camera permission first so device labels become available.
+      if (!deviceId && devices.length === 0) {
+        const permissionStream = await navigator.mediaDevices.getUserMedia({
+          video: true,
+        })
+
+        permissionStream.getTracks().forEach((track) => track.stop())
+
+        devices = (await navigator.mediaDevices.enumerateDevices())
+          .filter((device) => device.kind === 'videoinput')
+
+        setCameraDevices(devices)
+
+        // Prefer the rear camera when the browser identifies it.
+        const backCamera = devices.find((device) =>
+          /back|rear|environment|world/i.test(device.label),
+        )
+
+        deviceId = backCamera?.deviceId || devices[0]?.deviceId
+      }
+
       const reader = new BrowserMultiFormatReader()
       readerRef.current = reader
 
       const controls = await reader.decodeFromVideoDevice(
-        undefined,
+        deviceId || undefined,
         videoRef.current,
         (decoded) => {
           if (decoded && !processingRef.current) {
@@ -177,6 +228,7 @@ export default function CheckInScannerPanel({ accessToken }: Props) {
 
       if (readerRef.current === reader) {
         controlsRef.current = controls
+        setActiveCameraId(deviceId || '')
         setCameraActive(true)
       } else {
         controls.stop()
@@ -191,6 +243,23 @@ export default function CheckInScannerPanel({ accessToken }: Props) {
     }
   }
 
+  const switchCamera = () => {
+    if (cameraDevices.length < 2 || processing) return
+
+    const currentIndex = cameraDevices.findIndex(
+      (device) => device.deviceId === activeCameraId,
+    )
+
+    const nextIndex = currentIndex < 0
+      ? 0
+      : (currentIndex + 1) % cameraDevices.length
+
+    const nextCamera = cameraDevices[nextIndex]
+
+    stopCamera()
+    void startCamera(nextCamera.deviceId, true)
+  }
+
   const selectedEvent = events.find((event) => event.id === selectedEventId)
 
   return (
@@ -201,6 +270,7 @@ export default function CheckInScannerPanel({ accessToken }: Props) {
           <h1>Ticket check-in</h1>
           <p>Scan a customer's ticket QR code to validate and check them in.</p>
         </div>
+
         <button
           type="button"
           className="scanner-refresh"
@@ -216,6 +286,7 @@ export default function CheckInScannerPanel({ accessToken }: Props) {
         <label className="scanner-label" htmlFor="scanner-event">
           Select event
         </label>
+
         <select
           id="scanner-event"
           className="scanner-event-select"
@@ -264,6 +335,7 @@ export default function CheckInScannerPanel({ accessToken }: Props) {
                 muted
                 playsInline
               />
+
               {!cameraActive && (
                 <div className="scanner-camera-placeholder">
                   <ScanLine size={42} />
@@ -285,14 +357,28 @@ export default function CheckInScannerPanel({ accessToken }: Props) {
                   Start camera
                 </button>
               ) : (
-                <button
-                  type="button"
-                  className="scanner-secondary-button"
-                  onClick={stopCamera}
-                >
-                  <CameraOff size={18} />
-                  Stop camera
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="scanner-secondary-button"
+                    onClick={stopCamera}
+                  >
+                    <CameraOff size={18} />
+                    Stop camera
+                  </button>
+
+                  {cameraDevices.length > 1 && (
+                    <button
+                      type="button"
+                      className="scanner-primary-button"
+                      onClick={switchCamera}
+                      disabled={processing}
+                    >
+                      <SwitchCamera size={18} />
+                      Switch camera
+                    </button>
+                  )}
+                </>
               )}
             </div>
 
@@ -315,6 +401,7 @@ export default function CheckInScannerPanel({ accessToken }: Props) {
               <label className="scanner-label" htmlFor="scanner-token">
                 Ticket QR token
               </label>
+
               <input
                 id="scanner-token"
                 type="text"
@@ -324,6 +411,7 @@ export default function CheckInScannerPanel({ accessToken }: Props) {
                 autoComplete="off"
                 disabled={processing}
               />
+
               <button
                 type="submit"
                 className="scanner-primary-button"
@@ -369,6 +457,7 @@ export default function CheckInScannerPanel({ accessToken }: Props) {
               <span>{notice}</span>
             </div>
           </div>
+
           <div className="scanner-result-details">
             <div><span>Attendee</span><strong>{result.checkIn.attendee || 'Not specified'}</strong></div>
             <div><span>Ticket code</span><strong>{result.checkIn.ticketCode}</strong></div>
@@ -376,6 +465,7 @@ export default function CheckInScannerPanel({ accessToken }: Props) {
             <div><span>Ticket type</span><strong>{result.checkIn.ticketType}</strong></div>
             <div><span>Checked in</span><strong>{formatDate(result.checkIn.checkedAt)}</strong></div>
           </div>
+
           <button
             type="button"
             className="scanner-primary-button"
