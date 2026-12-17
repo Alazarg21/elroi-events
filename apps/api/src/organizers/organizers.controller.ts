@@ -29,6 +29,8 @@ export class OrganizersController {
   constructor(private readonly organizersService: OrganizersService) {}
 
   @Post()
+  @UseGuards(RolesGuard)
+  @Roles('CUSTOMER')
   create(
     @Req() request: AuthenticatedRequest,
     @Body() dto: CreateOrganizerDto,
@@ -104,7 +106,7 @@ export class OrganizersController {
 
   @Get()
   @UseGuards(RolesGuard)
-  @Roles('ADMIN', 'SUPER_ADMIN')
+  @Roles('SUPER_ADMIN')
   findAll() {
     return this.organizersService.findAll();
   }
@@ -123,7 +125,7 @@ export class OrganizersController {
 
   @Patch(':id/approve')
   @UseGuards(RolesGuard)
-  @Roles('ADMIN', 'SUPER_ADMIN')
+  @Roles('SUPER_ADMIN')
   approve(
     @Param('id') id: string,
     @Req() request: AuthenticatedRequest,
@@ -133,7 +135,7 @@ export class OrganizersController {
 
   @Patch(':id/reject')
   @UseGuards(RolesGuard)
-  @Roles('ADMIN', 'SUPER_ADMIN')
+  @Roles('SUPER_ADMIN')
   reject(
     @Param('id') id: string,
     @Req() request: AuthenticatedRequest,

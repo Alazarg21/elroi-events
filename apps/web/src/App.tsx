@@ -38,6 +38,8 @@ import PendingEventsPanel from './components/PendingEventsPanel'
 import OrganizerBankAccountsPanel from './components/OrganizerBankAccountsPanel'
 import OrganizerTeamPanel from './components/OrganizerTeamPanel'
 import CheckInScannerPanel from './components/CheckInScannerPanel'
+import OrganizerRegistrationPanel from './components/OrganizerRegistrationPanel'
+import OrganizerApplicationsPanel from './components/OrganizerApplicationsPanel'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
 
@@ -172,7 +174,7 @@ function App() {
   const [authOpen, setAuthOpen] = useState(false)
   const [authMode, setAuthMode] = useState<AuthMode>('login')
   const [hasCheckInAccess, setHasCheckInAccess] = useState(false)
-  const { user, accessToken, isAuthenticated, logout } = useAuth()
+  const { user, accessToken, isAuthenticated, logout, refreshUser } = useAuth()
   const { language, setLanguage, t } = useLanguage()
 
   const canCreateEvent = Boolean(
@@ -228,6 +230,10 @@ function App() {
       ['SUPER_ADMIN', 'ADMIN', 'EVENT_MODERATOR'].includes(role),
     ),
   )
+  const isCustomer = Boolean(user?.roles.includes('CUSTOMER'))
+
+  const isSuperAdmin = Boolean(user?.roles.includes('SUPER_ADMIN'))
+
   const [activeView, setActiveView] = useState<
     | 'discover'
     | 'payments'
@@ -241,6 +247,8 @@ function App() {
     | 'team'
     | 'pending-events'
     | 'scanner'
+    | 'organizer-registration'
+    | 'organizer-applications'
   >('discover')
 
   // Check whether the current user can validate tickets.
@@ -503,6 +511,19 @@ function App() {
                {t('myOrders')}
              </button>
            )}
+            {isCustomer && !canCreateEvent && (
+              <button
+                className={`nav-link nav-button ${activeView === 'organizer-registration' ? 'active' : ''}`}
+                type="button"
+                onClick={() => {
+                  setActiveView('organizer-registration')
+                  setMobileMenuOpen(false)
+                  setSelectedEvent(null)
+                }}
+              >
+                Become an Organizer
+              </button>
+            )}
             {canCreateEvent && (
               <button
                 className={`nav-link nav-button ${activeView === 'my-events' ? 'active' : ''}`}
@@ -567,7 +588,21 @@ function App() {
               >
                 {t('pendingEvents')}
               </button>
-            )}            {isAuthenticated && (
+            )}
+            {isSuperAdmin && (
+              <button
+                className={`nav-link nav-button ${activeView === 'organizer-applications' ? 'active' : ''}`}
+                type="button"
+                onClick={() => {
+                  setActiveView('organizer-applications')
+                  setMobileMenuOpen(false)
+                  setSelectedEvent(null)
+                }}
+              >
+                Organizer Applications
+              </button>
+            )}
+            {isAuthenticated && (
               <button
                 className={`nav-link nav-button ${activeView === 'profile' ? 'active' : ''}`}
                 type="button"
@@ -693,7 +728,14 @@ function App() {
       </header>
 
       <main>
-        {activeView === 'scanner' ? (
+        {activeView === 'organizer-registration' ? (
+          <OrganizerRegistrationPanel
+            accessToken={accessToken}
+            refreshUser={refreshUser}
+          />
+        ) : activeView === 'organizer-applications' ? (
+          <OrganizerApplicationsPanel accessToken={accessToken} />
+        ) : activeView === 'scanner' ? (
           <CheckInScannerPanel accessToken={accessToken} />
         ) : activeView === 'pending-events' ? (
           <PendingEventsPanel accessToken={accessToken} />

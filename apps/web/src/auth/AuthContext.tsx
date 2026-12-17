@@ -63,6 +63,7 @@ type AuthContextValue = {
     phone: string | null
     language: 'EN' | 'AM' | 'TI'
   }) => Promise<void>
+  refreshUser: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -274,6 +275,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [accessToken],
   )
 
+  const refreshUser = useCallback(async () => {
+    if (!accessToken) {
+      throw new Error('You must be logged in to refresh your profile.')
+    }
+
+    const response = await axios.get<{ user: AuthUser }>(
+      `${API_URL}/auth/me`,
+      {
+        params: { _authRefresh: Date.now() },
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      },
+    )
+
+    setUser(response.data.user)
+  }, [accessToken])
+
   const logout = useCallback(async () => {
     const currentRefreshToken = sessionStorage.getItem(REFRESH_KEY)
 
@@ -304,6 +323,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       register,
       logout,
       updateProfile,
+      refreshUser,
     }),
     [
       user,
@@ -315,6 +335,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       register,
       logout,
       updateProfile,
+      refreshUser,
     ],
   )
 
